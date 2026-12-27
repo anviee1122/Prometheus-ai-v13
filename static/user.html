@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>User Portal | Prometheus Nexus V12</title>
+<title>User Page | Prometheus AI V13</title>
 <link rel="icon" type="image/png" href="/assets/logo.png">
 <style>
 :root{
@@ -90,13 +90,13 @@ input:focus{border-color:var(--accent)}
     <div class="brand">
       <img src="/assets/logo.png" alt="Logo" onerror="this.style.display='none'">
       <div>
-        <h2>USER PORTAL</h2>
-        <small>PROMETHEUS NEXUS V12</small>
+        <h2>USER PAGE</h2>
+        <small>PROMETHEUS AI V13 · PERSONAL ACCOUNT &amp; ACTIVITY</small>
       </div>
     </div>
     <nav class="nav">
-      <a class="btn" href="/">Observatory Workbench</a>
-      <a class="btn" id="adminLink" href="/admin.html" hidden>Admin Console</a>
+      <a class="btn" href="/">AI Dashboard</a>
+      <a class="btn" id="adminLink" href="/admin.html" hidden>Admin Page</a>
       <button id="themeBtn">Theme</button>
       <button id="logoutBtn">Sign Out</button>
     </nav>
@@ -233,7 +233,7 @@ function renderUser(u) {
   $('uPhoneVer').className = 'pill ' + (u.phone_verified ? 'ok' : 'warn');
   $('editName').value = u.name;
   $('editPhone').value = u.phone;
-  $('adminLink').hidden = false;
+  $('adminLink').hidden = (u.role !== 'admin');
 }
 
 async function load() {

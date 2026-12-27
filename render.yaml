@@ -19,6 +19,8 @@ services:
         sync: false
       - key: MONGODB_URI
         sync: false
+      - key: ADMIN_EMAILS
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: RESEND_API_KEY

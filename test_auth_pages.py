@@ -151,42 +151,60 @@ class AuthAndPagesTests(unittest.TestCase):
                     os.environ[k] = v
 
     def test_user_management_on_admin_page(self):
-        # Register Bob, then register Alice and manage Bob from /api/admin/* as regular user Alice
-        bob = self.client.post(
-            '/api/auth/register',
-            json={'name': 'Bob Researcher', 'email': 'bob@example.com', 'phone': '+14155550101', 'password': 'Password123!'},
-        )
-        self.assertEqual(bob.status_code, 200)
-        bob_id = bob.json()['user']['id']
+        # Register regular user Bob -> cannot access /api/admin/* (403)
+        old_admins = os.environ.pop('ADMIN_EMAILS', None)
+        try:
+            bob = self.client.post(
+                '/api/auth/register',
+                json={'name': 'Bob Researcher', 'email': 'bob@example.com', 'phone': '+14155550101', 'password': 'Password123!'},
+            )
+            self.assertEqual(bob.status_code, 200)
+            self.assertEqual(bob.json()['user']['role'], 'user')
+            bob_id = bob.json()['user']['id']
+            self.assertEqual(self.client.get('/api/admin/overview').status_code, 403)
+            self.assertEqual(self.client.get('/api/admin/users').status_code, 403)
 
-        alice = self.client.post(
-            '/api/auth/register',
-            json={'name': 'Alice Scientist', 'email': 'alice@example.com', 'phone': '+14155550102', 'password': 'Password123!'},
-        )
-        self.assertEqual(alice.status_code, 200)
-        alice_id = alice.json()['user']['id']
+            # Configure ADMIN_EMAILS and register Admin Alice
+            os.environ['ADMIN_EMAILS'] = 'alice@example.com'
+            alice = self.client.post(
+                '/api/auth/register',
+                json={'name': 'Alice Scientist', 'email': 'alice@example.com', 'phone': '+14155550102', 'password': 'Password123!'},
+            )
+            self.assertEqual(alice.status_code, 200)
+            self.assertEqual(alice.json()['user']['role'], 'admin')
+            alice_id = alice.json()['user']['id']
 
-        ov = self.client.get('/api/admin/overview')
-        self.assertEqual(ov.status_code, 200)
-        self.assertEqual(ov.json()['metrics']['total_users'], 2)
+            ov = self.client.get('/api/admin/overview')
+            self.assertEqual(ov.status_code, 200)
+            self.assertEqual(ov.json()['metrics']['total_users'], 2)
 
-        # Cannot self-suspend or self-delete
-        self.assertEqual(
-            self.client.post(f'/api/admin/users/{alice_id}/update', json={'is_active': 0}).status_code,
-            400,
-        )
-        self.assertEqual(self.client.delete(f'/api/admin/users/{alice_id}').status_code, 400)
+            # Cannot self-suspend, self-demote, or self-delete
+            self.assertEqual(
+                self.client.post(f'/api/admin/users/{alice_id}/update', json={'is_active': 0}).status_code,
+                400,
+            )
+            self.assertEqual(
+                self.client.post(f'/api/admin/users/{alice_id}/update', json={'role': 'user'}).status_code,
+                400,
+            )
+            self.assertEqual(self.client.delete(f'/api/admin/users/{alice_id}').status_code, 400)
 
-        upd = self.client.post(
-            f'/api/admin/users/{bob_id}/update',
-            json={'email_verified': 1, 'phone_verified': 1, 'is_active': 0},
-        )
-        self.assertEqual(upd.status_code, 200)
-        self.assertTrue(upd.json()['user']['email_verified'])
-        self.assertFalse(upd.json()['user']['is_active'])
+            upd = self.client.post(
+                f'/api/admin/users/{bob_id}/update',
+                json={'role': 'admin', 'email_verified': 1, 'phone_verified': 1, 'is_active': 0},
+            )
+            self.assertEqual(upd.status_code, 200)
+            self.assertEqual(upd.json()['user']['role'], 'admin')
+            self.assertTrue(upd.json()['user']['email_verified'])
+            self.assertFalse(upd.json()['user']['is_active'])
 
-        delete = self.client.delete(f'/api/admin/users/{bob_id}')
-        self.assertEqual(delete.status_code, 200)
+            delete = self.client.delete(f'/api/admin/users/{bob_id}')
+            self.assertEqual(delete.status_code, 200)
+        finally:
+            if old_admins is None:
+                os.environ.pop('ADMIN_EMAILS', None)
+            else:
+                os.environ['ADMIN_EMAILS'] = old_admins
 
 
 if __name__ == '__main__':

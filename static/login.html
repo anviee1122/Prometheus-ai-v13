@@ -392,12 +392,19 @@ $('quickOtpForm').onsubmit = async e => {
   }
 };
 
+function afterAuthTarget() {
+  try {
+    const nxt = new URLSearchParams(location.search).get('next') || '/';
+    return (nxt.startsWith('/') && !nxt.startsWith('//')) ? nxt : '/';
+  } catch (e) { return '/'; }
+}
+
 function celebrateWelcome(userName) {
   const cleanName = (userName || 'Researcher').trim();
   try { sessionStorage.setItem('prometheusJustSignedIn', cleanName); } catch (e) {}
   $('welcomeOverlayName').textContent = `Welcome, ${cleanName}!`;
   $('welcomeOverlay').hidden = false;
-  setTimeout(() => { location.href = '/'; }, 1250);
+  setTimeout(() => { location.href = afterAuthTarget(); }, 1250);
 }
 
 $('quickVerifyForm').onsubmit = async e => {
@@ -452,7 +459,7 @@ $('loginForm').onsubmit = async e => {
       showMsg(`OTP sent to ${res.email}.`, true);
       return;
     }
-    location.href = '/';
+    location.href = afterAuthTarget();
   } catch (err) {
     showMsg(err.message, false);
   }
@@ -539,7 +546,7 @@ $('verifySmsBtn').onclick = async () => {
   } catch (err) { showMsg(err.message, false); }
 };
 
-$('goPortalBtn').onclick = () => { location.href = '/'; };
+$('goPortalBtn').onclick = () => { location.href = afterAuthTarget(); };
 
 $('rstSendEmailBtn').onclick = async () => {
   try {

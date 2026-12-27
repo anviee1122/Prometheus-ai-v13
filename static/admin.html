@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin Console | Prometheus Nexus V12</title>
+<title>Admin Page | Prometheus AI V13</title>
 <link rel="icon" type="image/png" href="/assets/logo.png">
 <style>
 :root{
@@ -83,24 +83,24 @@ th{color:var(--muted);font-family:var(--mono);font-size:11px;text-transform:uppe
     <div class="brand">
       <img src="/assets/logo.png" alt="Logo" onerror="this.style.display='none'">
       <div>
-                <h2>ADMIN PAGE</h2>
-        <small>USERS · OTP DELIVERY · AUDIT TRAIL</small>
+        <h2>ADMIN PAGE</h2>
+        <small>PROMETHEUS AI V13 · USERS · OTP DELIVERY · AUDIT TRAIL</small>
       </div>
     </div>
     <nav class="nav">
-      <a class="btn" href="/">Observatory Workbench</a>
-      <a class="btn" href="/user.html">User Portal</a>
+      <a class="btn" href="/">AI Dashboard</a>
       <button id="themeBtn">Theme</button>
       <button id="logoutBtn">Sign Out</button>
     </nav>
   </header>
 
   <section id="gateMsg" class="card" hidden>
-    <h3 id="gateTitle">Authentication Required</h3>
-    <p id="gateDesc">Please sign in to access the Admin Page.</p>
-    <div style="display:flex;gap:8px">
-      <a class="btn" href="/login.html">Sign In</a>
-      <a class="btn" href="/">Observatory Workbench</a>
+    <h3 id="gateTitle">Administrator Access Required</h3>
+    <p id="gateDesc">Sign in with an administrator account to access the Admin Page.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn primary" href="/login.html?next=/admin.html">Sign In as Admin →</a>
+      <a class="btn" href="/user.html">Open User Page</a>
+      <a class="btn" href="/">Back to Dashboard</a>
     </div>
   </section>
 
@@ -126,7 +126,7 @@ th{color:var(--muted);font-family:var(--mono);font-size:11px;text-transform:uppe
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>User</th><th>Phone</th><th>Verification</th><th>Status</th><th>Actions</th>
+              <th>ID</th><th>User</th><th>Role</th><th>Phone</th><th>Verification</th><th>Status</th><th>Actions</th>
             </tr>
           </thead>
           <tbody id="usersBody"></tbody>
@@ -191,6 +191,11 @@ function renderUsers() {
     const nm = document.createElement('strong'); nm.textContent = u.name;
     const em = document.createElement('div'); em.textContent = u.email; em.style.fontSize = '12px'; em.style.color = 'var(--muted)';
     info.append(nm, em);
+
+    const roleTd = td();
+    const rolePill = document.createElement('span'); rolePill.className = 'pill ' + (u.role === 'admin' ? 'ok' : ''); rolePill.textContent = (u.role || 'user').toUpperCase();
+    roleTd.append(rolePill);
+
     td(u.phone);
 
     const verTd = td();
@@ -215,6 +220,7 @@ function renderUsers() {
     if (!u.email_verified || !u.phone_verified) {
       mkBtn('Verify Both', () => updateUser(u.id, { email_verified: 1, phone_verified: 1 }));
     }
+    mkBtn(u.role === 'admin' ? 'Set User' : 'Make Admin', () => updateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' }));
     mkBtn(u.is_active ? 'Suspend' : 'Activate', () => updateUser(u.id, { is_active: u.is_active ? 0 : 1 }));
     mkBtn('Delete', () => deleteUser(u.id, u.email), 'danger');
 

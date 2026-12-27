@@ -374,6 +374,18 @@ def _set_session_cookie(response: JSONResponse, token: str):
     response.set_cookie(SESSION_COOKIE, token, httponly=True, samesite='lax', max_age=7 * 24 * 3600, path='/')
 
 
+def _is_admin_email(email: str) -> bool:
+    admins = {e.strip().lower() for e in os.getenv('ADMIN_EMAILS', '').split(',') if e.strip()}
+    return email.strip().lower() in admins
+
+
+def require_admin(c, request: Request) -> dict:
+    u = require_user(c, request)
+    if u.get('role') != 'admin':
+        raise HTTPException(403, 'Administrator access required.')
+    return u
+
+
 def _user_dict(row):
     return {
         'id': row['id'],
@@ -433,7 +445,7 @@ async def auth_register(body: RegisterReq):
                 'email': em,
                 'phone': ph,
                 'password_hash': pw_hash,
-                'role': 'user',
+                'role': 'admin' if _is_admin_email(em) else 'user',
                 'email_verified': 0,
                 'phone_verified': 0,
                 'is_active': 1,
@@ -523,7 +535,7 @@ async def auth_quick_otp(body: QuickOtpReq):
                     'email': user_email,
                     'phone': user_phone,
                     'password_hash': hash_password(secrets.token_urlsafe(24)),
-                    'role': 'user',
+                    'role': 'admin' if _is_admin_email(user_email) else 'user',
                     'email_verified': 0,
                     'phone_verified': 0,
                     'is_active': 1,
@@ -564,6 +576,8 @@ def auth_login_verify(body: LoginVerifyReq):
         channel = ch.get('channel') or 'login'
         verify_otp(c, ch['user_id'], channel, body.code)
         c.login_challenges.update_one({'id': ch['cid']}, {'$set': {'consumed': 1}})
+        if _is_admin_email(ch['email']):
+            c.users.update_one({'id': ch['user_id']}, {'$set': {'role': 'admin'}})
         token = create_session(c, ch['user_id'])
         log_audit(c, ch['user_id'], ch['email'], 'login', f'User signed in with {channel.upper()} OTP')
         user = _user_dict(c.users.find_one({'id': ch['user_id']}, {'_id': 0}))
@@ -707,7 +721,7 @@ def user_activity(request: Request):
 @app.get('/api/admin/overview')
 def admin_overview(request: Request):
     with db() as c:
-        require_user(c, request)
+        require_admin(c, request)
         return {
             'metrics': {
                 'total_users': c.users.count_documents({}),
@@ -727,7 +741,7 @@ def admin_overview(request: Request):
 @app.get('/api/admin/users')
 def admin_users(request: Request):
     with db() as c:
-        require_user(c, request)
+        require_admin(c, request)
         rows = list(c.users.find({}, {'_id': 0, 'password_hash': 0}).sort('id', -1))
         return {'users': [_user_dict(r) for r in rows]}
 
@@ -735,26 +749,31 @@ def admin_users(request: Request):
 @app.post('/api/admin/users/{user_id}/update')
 def admin_update_user(request: Request, user_id: int, body: AdminUserUpdateReq):
     with db() as c:
-        actor = require_user(c, request)
+        actor = require_admin(c, request)
         row = c.users.find_one({'id': user_id}, {'_id': 0})
         if not row:
             raise HTTPException(404, 'User not found')
         is_active = row['is_active'] if body.is_active is None else (1 if body.is_active else 0)
         if user_id == actor['id'] and not is_active:
             raise HTTPException(400, 'You cannot suspend your own active account.')
+        role = row.get('role', 'user')
+        if body.role in ('user', 'admin'):
+            if user_id == actor['id'] and body.role != 'admin':
+                raise HTTPException(400, 'You cannot remove your own admin role.')
+            role = body.role
         email_v = row['email_verified'] if body.email_verified is None else (1 if body.email_verified else 0)
         phone_v = row['phone_verified'] if body.phone_verified is None else (1 if body.phone_verified else 0)
-        c.users.update_one({'id': user_id}, {'$set': {'is_active': is_active, 'email_verified': email_v, 'phone_verified': phone_v}})
+        c.users.update_one({'id': user_id}, {'$set': {'role': role, 'is_active': is_active, 'email_verified': email_v, 'phone_verified': phone_v}})
         if not is_active:
             c.sessions.update_many({'user_id': user_id}, {'$set': {'revoked': 1}})
-        log_audit(c, actor['id'], actor['email'], 'manage_update_user', f'Updated user #{user_id}: active={is_active}')
+        log_audit(c, actor['id'], actor['email'], 'manage_update_user', f'Updated user #{user_id}: role={role}, active={is_active}')
         return {'user': _user_dict(c.users.find_one({'id': user_id}, {'_id': 0}))}
 
 
 @app.delete('/api/admin/users/{user_id}')
 def admin_delete_user(request: Request, user_id: int):
     with db() as c:
-        actor = require_user(c, request)
+        actor = require_admin(c, request)
         if user_id == actor['id']:
             raise HTTPException(400, 'You cannot delete your own account.')
         row = c.users.find_one({'id': user_id}, {'_id': 0, 'email': 1})

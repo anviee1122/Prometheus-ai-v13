@@ -471,8 +471,8 @@ dialog::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(4px)}
           <button id="themeToggle" title="Cycle theme" style="border-radius:999px;padding:6px 11px;font-size:12px">Theme</button>
           <button id="paletteOpen" title="Open command palette" style="border-radius:999px;padding:6px 11px;font-size:12px">Ctrl+K</button>
           <a id="loginNavBtn" class="btn pill-signup" href="/login.html">Sign Up / Login</a>
-          <a id="userNavBtn" class="btn pill-signup" href="/user.html" hidden>User Portal</a>
-          <a id="adminNavBtn" class="btn pill-signup" href="/admin.html" hidden>Admin</a>
+          <a id="userNavBtn" class="btn pill-signup" href="/user.html" hidden>User Page</a>
+          <a id="adminNavBtn" class="btn pill-signup" href="/admin.html" hidden>Admin Page</a>
           <button id="signOutBtn" class="pill-signup" hidden>Sign Out</button>
         </div>
       </header>
@@ -1688,8 +1688,8 @@ async function refresh() {
     if (s.user) {
       $('loginNavBtn').hidden = true;
       $('userNavBtn').hidden = false;
-      $('userNavBtn').textContent = `${s.user.name} (${s.user.email_verified || s.user.phone_verified ? 'OTP Verified' : 'Verify'})`;
-      $('adminNavBtn').hidden = false;
+      $('userNavBtn').textContent = `${s.user.name} (${s.user.email_verified || s.user.phone_verified ? 'User ✓' : 'Verify'})`;
+      $('adminNavBtn').hidden = (s.user.role !== 'admin');
       $('signOutBtn').hidden = false;
       $('welcomeGreeting').textContent = `Welcome ${s.user.name.split(' ')[0]} — Research Made Effortless`;
       try {

@@ -49,8 +49,14 @@ from rules_engine import verify_safety_rules
 from unified import orchestrate
 from upgrade import compute
 
+_allowed_hosts = ['localhost', '127.0.0.1', '[::1]', 'testserver', '*.onrender.com']
+for _extra_host in (os.getenv('RENDER_EXTERNAL_HOSTNAME', ''), *os.getenv('ALLOWED_HOSTS', '').split(',')):
+    _h = _extra_host.strip()
+    if _h and _h not in _allowed_hosts:
+        _allowed_hosts.append(_h)
+
 app = FastAPI(title='Prometheus AI V13')
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1', '[::1]', 'testserver'])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_allowed_hosts)
 slots = asyncio.Semaphore(2)
 _migrated_once = False
 
@@ -59,14 +65,22 @@ _migrated_once = False
 async def guard(request, call_next):
     if request.method in ('POST', 'DELETE'):
         origin = request.headers.get('origin')
-        if origin and origin not in (
+        host = (request.headers.get('x-forwarded-host') or request.headers.get('host') or '').split(',')[0].strip()
+        allowed_origins = {
             'http://localhost:8010',
             'http://127.0.0.1:8010',
             'http://localhost:8012',
             'http://127.0.0.1:8012',
             'http://localhost:8013',
             'http://127.0.0.1:8013',
-        ):
+        }
+        if host:
+            allowed_origins.add(f'http://{host}')
+            allowed_origins.add(f'https://{host}')
+        ext_url = os.getenv('RENDER_EXTERNAL_URL', '').strip().rstrip('/')
+        if ext_url:
+            allowed_origins.add(ext_url)
+        if origin and origin.rstrip('/') not in allowed_origins:
             return JSONResponse({'detail': 'Origin not allowed'}, 403)
     if request.method == 'POST':
         if request.url.path == '/api/upload':

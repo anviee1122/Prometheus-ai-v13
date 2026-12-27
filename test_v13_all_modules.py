@@ -402,6 +402,22 @@ class V13AllModulesTests(unittest.TestCase):
         self.assertIn('renderWhatIfPlayground', page.text)
         self.assertIn('wbPlayground', page.text)
 
+    def test_render_host_and_same_origin_security(self):
+        ok_resp = self.client.post(
+            '/api/run',
+            headers={'Host': 'prometheus-ai-v13.onrender.com', 'Origin': 'https://prometheus-ai-v13.onrender.com'},
+            json={'mode': 'logic', 'query': 'P -> Q\nP\nQ'},
+        )
+        self.assertEqual(ok_resp.status_code, 200)
+        self.assertTrue(ok_resp.json()['answer'].startswith('Entailed'))
+
+        bad_resp = self.client.post(
+            '/api/run',
+            headers={'Host': 'prometheus-ai-v13.onrender.com', 'Origin': 'https://evil.example'},
+            json={'mode': 'logic', 'query': 'P -> Q\nP\nQ'},
+        )
+        self.assertEqual(bad_resp.status_code, 403)
+
 
 if __name__ == '__main__':
     unittest.main()

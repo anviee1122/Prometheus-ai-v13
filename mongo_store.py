@@ -16,8 +16,13 @@ _initialized_keys: set[str] = set()
 
 def _use_mock() -> tuple[bool, str]:
     test_db = os.getenv('PROMETHEUS_DB', '').strip()
-    if test_db or os.getenv('PROMETHEUS_MONGO_MOCK') == '1':
-        return True, test_db or '__default_mock__'
+    if test_db:
+        return True, test_db
+    # Explicit MONGODB_URI always takes precedence in live runtime (e.g. MongoDB Atlas on Render).
+    if os.getenv('MONGODB_URI', '').strip():
+        return False, ''
+    if os.getenv('PROMETHEUS_MONGO_MOCK') == '1' or os.getenv('RENDER', '').lower() == 'true':
+        return True, '__default_mock__'
     return False, ''
 
 

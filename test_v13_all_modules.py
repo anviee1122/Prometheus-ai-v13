@@ -436,6 +436,42 @@ class V13AllModulesTests(unittest.TestCase):
                 if v is not None:
                     os.environ[k] = v
 
+    def test_https_email_otp_brevo_and_resend(self):
+        from unittest.mock import AsyncMock, MagicMock, patch
+
+        saved = {
+            k: os.environ.pop(k, None)
+            for k in ('BREVO_API_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM')
+        }
+        try:
+            fake_resp = MagicMock()
+            fake_resp.raise_for_status = MagicMock()
+            fake_client = MagicMock()
+            fake_client.__aenter__ = AsyncMock(return_value=fake_client)
+            fake_client.__aexit__ = AsyncMock(return_value=False)
+            fake_client.post = AsyncMock(return_value=fake_resp)
+
+            os.environ['BREVO_API_KEY'] = 'xkeysib-test'
+            os.environ['EMAIL_FROM'] = 'sender@gmail.com'
+            with patch('auth.httpx.AsyncClient', return_value=fake_client):
+                r1 = self.client.post('/api/auth/quick-otp', json={'identifier': 'student@example.com'})
+            self.assertEqual(r1.status_code, 200)
+            self.assertEqual(r1.json()['email_otp']['delivery'], 'brevo')
+            self.assertNotIn('dev_otp', r1.json()['email_otp'])
+
+            os.environ.pop('BREVO_API_KEY', None)
+            os.environ['RESEND_API_KEY'] = 're_test_123'
+            with patch('auth.httpx.AsyncClient', return_value=fake_client):
+                r2 = self.client.post('/api/auth/quick-otp', json={'identifier': 'student2@example.com'})
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(r2.json()['email_otp']['delivery'], 'resend')
+        finally:
+            for k in ('BREVO_API_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'):
+                os.environ.pop(k, None)
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
+
 
 if __name__ == '__main__':
     unittest.main()

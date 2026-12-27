@@ -173,6 +173,47 @@ def _send_smtp_sync(recipient: str, subject: str, body: str, code: str = ''):
             server.send_message(msg)
 
 
+async def _send_https_email(provider: str, api_key: str, recipient: str, subject: str, body: str, code: str) -> None:
+    sender = (os.getenv('EMAIL_FROM') or os.getenv('SMTP_FROM') or os.getenv('SMTP_USER') or '').strip()
+    html = (
+        f'<div style="font-family:Arial,sans-serif;padding:18px;background:#090b10;color:#f5f5f7;border-radius:12px">'
+        f'<h2 style="margin:0 0 8px;color:#e2a14d">Prometheus AI V13</h2>'
+        f'<p style="margin:0 0 12px">{body}</p>'
+        f'<div style="font-size:26px;font-weight:700;letter-spacing:6px;color:#e2a14d">{code}</div>'
+        f'</div>'
+    )
+    async with httpx.AsyncClient(timeout=15) as client:
+        if provider == 'brevo':
+            if not sender:
+                raise ValueError('Set EMAIL_FROM or SMTP_FROM to your verified Brevo sender email.')
+            resp = await client.post(
+                'https://api.brevo.com/v3/smtp/email',
+                headers={'api-key': api_key, 'accept': 'application/json'},
+                json={
+                    'sender': {'name': 'Prometheus AI V13', 'email': sender},
+                    'to': [{'email': recipient}],
+                    'subject': subject,
+                    'textContent': body,
+                    'htmlContent': html,
+                },
+            )
+            resp.raise_for_status()
+        elif provider == 'resend':
+            from_addr = sender if sender else 'Prometheus AI V13 <onboarding@resend.dev>'
+            resp = await client.post(
+                'https://api.resend.com/emails',
+                headers={'Authorization': f'Bearer {api_key}'},
+                json={
+                    'from': from_addr,
+                    'to': [recipient],
+                    'subject': subject,
+                    'text': body,
+                    'html': html,
+                },
+            )
+            resp.raise_for_status()
+
+
 async def issue_otp(db, user_id: int, channel: str, target: str) -> dict:
     if channel not in ('email', 'sms', 'login'):
         raise ValueError('Unsupported verification channel.')
@@ -203,6 +244,8 @@ async def issue_otp(db, user_id: int, channel: str, target: str) -> dict:
     delivery_mode = 'sandbox'
     status = 'sandbox_delivered'
 
+    brevo_key = os.getenv('BREVO_API_KEY', '').strip().strip('"\'')
+    resend_key = os.getenv('RESEND_API_KEY', '').strip().strip('"\'')
     smtp_host = os.getenv('SMTP_HOST', '').strip()
     smtp_ready = bool(
         smtp_host
@@ -211,7 +254,50 @@ async def issue_otp(db, user_id: int, channel: str, target: str) -> dict:
             or smtp_host in ('localhost', '127.0.0.1')
         )
     )
-    if channel in ('email', 'login') and smtp_ready:
+    if channel in ('email', 'login') and (brevo_key or resend_key):
+        provider = 'brevo' if brevo_key else 'resend'
+        api_key = brevo_key or resend_key
+        try:
+            await _send_https_email(provider, api_key, target, subject, message, code)
+            delivery_mode = provider
+            status = 'sent'
+        except httpx.HTTPStatusError as exc:
+            err_msg = f'HTTP {exc.response.status_code}'
+            try:
+                j = exc.response.json()
+                err_msg = j.get('message') or err_msg
+            except Exception:
+                pass
+            status = f'{provider}_error:{exc.response.status_code}'
+            db.delivery_logs.insert_one(
+                {
+                    'id': next_id(db, 'delivery_logs'),
+                    'user_id': user_id,
+                    'channel': channel,
+                    'recipient': target,
+                    'subject': subject,
+                    'preview': f'{provider.title()} delivery failed: {err_msg}'[:300],
+                    'status': status,
+                    'created': now.isoformat(),
+                }
+            )
+            raise HTTPException(502, f'Failed to send verification email via {provider.title()}: {err_msg}')
+        except Exception as exc:
+            status = f'{provider}_error:{type(exc).__name__}'
+            db.delivery_logs.insert_one(
+                {
+                    'id': next_id(db, 'delivery_logs'),
+                    'user_id': user_id,
+                    'channel': channel,
+                    'recipient': target,
+                    'subject': subject,
+                    'preview': f'{provider.title()} delivery failed: {exc}'[:300],
+                    'status': status,
+                    'created': now.isoformat(),
+                }
+            )
+            raise HTTPException(502, f'Failed to send verification email via {provider.title()}: {exc}')
+    elif channel in ('email', 'login') and smtp_ready:
         from starlette.concurrency import run_in_threadpool
         try:
             await run_in_threadpool(_send_smtp_sync, target, subject, message, code)

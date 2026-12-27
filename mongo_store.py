@@ -14,44 +14,62 @@ _mock_clients: dict[str, Any] = {}
 _initialized_keys: set[str] = set()
 
 
+def _is_local_uri(uri: str) -> bool:
+    u = uri.strip().lower()
+    return (not u) or ('127.0.0.1' in u) or ('localhost' in u)
+
+
+def _in_cloud() -> bool:
+    return any(os.getenv(k) for k in ('RENDER', 'RENDER_SERVICE_ID', 'RENDER_EXTERNAL_HOSTNAME', 'RENDER_INSTANCE_ID')) or Path('/opt/render').exists()
+
+
 def _use_mock() -> tuple[bool, str]:
     test_db = os.getenv('PROMETHEUS_DB', '').strip()
     if test_db:
         return True, test_db
-    # Explicit MONGODB_URI always takes precedence in live runtime (e.g. MongoDB Atlas on Render).
-    if os.getenv('MONGODB_URI', '').strip():
-        return False, ''
-    if os.getenv('PROMETHEUS_MONGO_MOCK') == '1' or os.getenv('RENDER', '').lower() == 'true':
+    uri = os.getenv('MONGODB_URI', '').strip()
+    if _is_local_uri(uri) and (os.getenv('PROMETHEUS_MONGO_MOCK') == '1' or _in_cloud()):
         return True, '__default_mock__'
     return False, ''
 
 
-def get_mongo_db():
-    """Return the active PyMongo Database (or isolated mongomock Database during unit tests)."""
-    is_mock, mock_key = _use_mock()
-    db_name = os.getenv('MONGODB_DB', 'prometheus_v13').strip() or 'prometheus_v13'
+def _get_mock_db(db_name: str, mock_key: str):
+    import mongomock
 
-    if is_mock:
-        import mongomock
-
-        client = _mock_clients.get(mock_key)
-        if client is None:
-            client = mongomock.MongoClient()
-            _mock_clients[mock_key] = client
-        db = client[db_name]
-        init_key = f'mock:{mock_key}:{db_name}'
-    else:
-        uri = os.getenv('MONGODB_URI', 'mongodb://127.0.0.1:27017').strip() or 'mongodb://127.0.0.1:27017'
-        client = _real_clients.get(uri)
-        if client is None:
-            client = MongoClient(uri, serverSelectionTimeoutMS=4000)
-            _real_clients[uri] = client
-        db = client[db_name]
-        init_key = f'real:{uri}:{db_name}'
-
+    client = _mock_clients.get(mock_key)
+    if client is None:
+        client = mongomock.MongoClient()
+        _mock_clients[mock_key] = client
+    db = client[db_name]
+    init_key = f'mock:{mock_key}:{db_name}'
     if init_key not in _initialized_keys:
         ensure_indexes(db)
         _initialized_keys.add(init_key)
+    return db
+
+
+def get_mongo_db():
+    """Return the active PyMongo Database (or isolated mongomock Database during unit tests / Render without Atlas)."""
+    is_mock, mock_key = _use_mock()
+    db_name = os.getenv('MONGODB_DB', 'prometheus_v13').strip() or 'prometheus_v13'
+    if is_mock:
+        return _get_mock_db(db_name, mock_key)
+
+    uri = os.getenv('MONGODB_URI', 'mongodb://127.0.0.1:27017').strip() or 'mongodb://127.0.0.1:27017'
+    client = _real_clients.get(uri)
+    if client is None:
+        client = MongoClient(uri, serverSelectionTimeoutMS=4000)
+        _real_clients[uri] = client
+    db = client[db_name]
+    init_key = f'real:{uri}:{db_name}'
+    if init_key not in _initialized_keys:
+        try:
+            ensure_indexes(db)
+            _initialized_keys.add(init_key)
+        except Exception:
+            if _is_local_uri(uri) and os.getenv('PORT'):
+                return _get_mock_db(db_name, '__default_mock__')
+            raise
     return db
 
 

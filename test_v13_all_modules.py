@@ -418,6 +418,24 @@ class V13AllModulesTests(unittest.TestCase):
         )
         self.assertEqual(bad_resp.status_code, 403)
 
+    def test_render_cloud_mongo_fallback_ignores_local_uri(self):
+        from mongo_store import _use_mock, get_mongo_db
+
+        saved = {k: os.environ.pop(k, None) for k in ('PROMETHEUS_DB', 'PROMETHEUS_MONGO_MOCK', 'MONGODB_URI', 'RENDER_SERVICE_ID')}
+        try:
+            os.environ['RENDER_SERVICE_ID'] = 'srv-test-render'
+            os.environ['MONGODB_URI'] = 'mongodb://127.0.0.1:27017'
+            is_mock, _ = _use_mock()
+            self.assertTrue(is_mock)
+            db = get_mongo_db()
+            self.assertEqual(db.name, os.getenv('MONGODB_DB', 'prometheus_v13'))
+        finally:
+            for k in ('PROMETHEUS_DB', 'PROMETHEUS_MONGO_MOCK', 'MONGODB_URI', 'RENDER_SERVICE_ID'):
+                os.environ.pop(k, None)
+            for k, v in saved.items():
+                if v is not None:
+                    os.environ[k] = v
+
 
 if __name__ == '__main__':
     unittest.main()

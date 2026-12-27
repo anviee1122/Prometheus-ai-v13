@@ -27,6 +27,7 @@ from auth import (
     extract_token,
     hash_password,
     hash_token,
+    is_admin_email,
     issue_otp,
     log_audit,
     normalize_email,
@@ -375,8 +376,7 @@ def _set_session_cookie(response: JSONResponse, token: str):
 
 
 def _is_admin_email(email: str) -> bool:
-    admins = {e.strip().lower() for e in os.getenv('ADMIN_EMAILS', '').split(',') if e.strip()}
-    return email.strip().lower() in admins
+    return is_admin_email(email)
 
 
 def require_admin(c, request: Request) -> dict:

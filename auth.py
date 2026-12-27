@@ -101,6 +101,12 @@ def extract_token(request: Request) -> str | None:
     return request.cookies.get(SESSION_COOKIE)
 
 
+def is_admin_email(email: str) -> bool:
+    raw = os.getenv('ADMIN_EMAILS', '').strip().strip('"\'')
+    admins = {e.strip().strip('"\'').lower() for e in raw.split(',') if e.strip()}
+    return email.strip().lower() in admins
+
+
 def resolve_user(db, request: Request):
     token = extract_token(request)
     if not token:
@@ -113,12 +119,13 @@ def resolve_user(db, request: Request):
     row = db.users.find_one({'id': sess['user_id']})
     if not row or not row.get('is_active'):
         return None
+    role = 'admin' if is_admin_email(row.get('email', '')) else row.get('role', 'user')
     return {
         'id': row['id'],
         'name': row['name'],
         'email': row['email'],
         'phone': row['phone'],
-        'role': row['role'],
+        'role': role,
         'email_verified': bool(row.get('email_verified')),
         'phone_verified': bool(row.get('phone_verified')),
         'is_active': bool(row.get('is_active')),

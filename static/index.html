@@ -1688,7 +1688,7 @@ async function refresh() {
     if (s.user) {
       $('loginNavBtn').hidden = true;
       $('userNavBtn').hidden = false;
-      $('userNavBtn').textContent = `${s.user.name} (${s.user.email_verified || s.user.phone_verified ? 'User ✓' : 'Verify'})`;
+      $('userNavBtn').textContent = `${s.user.name} (${s.user.role === 'admin' ? 'Admin' : 'User'} ${s.user.email_verified || s.user.phone_verified ? '✓' : '· Verify'})`;
       $('adminNavBtn').hidden = (s.user.role !== 'admin');
       $('signOutBtn').hidden = false;
       $('welcomeGreeting').textContent = `Welcome ${s.user.name.split(' ')[0]} — Research Made Effortless`;

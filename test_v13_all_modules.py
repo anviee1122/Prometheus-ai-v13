@@ -465,6 +465,13 @@ class V13AllModulesTests(unittest.TestCase):
                 r2 = self.client.post('/api/auth/quick-otp', json={'identifier': 'student2@example.com'})
             self.assertEqual(r2.status_code, 200)
             self.assertEqual(r2.json()['email_otp']['delivery'], 'resend')
+
+            # Unprefixed 10-digit Indian phone normalizes automatically to +91... for Twilio E.164
+            from auth import normalize_phone
+
+            self.assertEqual(normalize_phone('6360924486'), '+916360924486')
+            self.assertEqual(normalize_phone('06360924486'), '+916360924486')
+            self.assertEqual(normalize_phone('+14155550101'), '+14155550101')
         finally:
             for k in ('BREVO_API_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'):
                 os.environ.pop(k, None)

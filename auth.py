@@ -54,6 +54,16 @@ def normalize_phone(phone: str) -> str:
     cleaned = re.sub(r'[\s\-().]', '', phone.strip())
     if not PHONE_RE.match(cleaned):
         raise ValueError('Enter a valid phone number (7–15 digits, optional leading +).')
+    if not cleaned.startswith('+'):
+        cc = (os.getenv('DEFAULT_PHONE_COUNTRY_CODE') or '+91').strip().strip('"\'')
+        if not cc.startswith('+'):
+            cc = '+' + cc
+        if len(cleaned) == 10:
+            cleaned = cc + cleaned
+        elif len(cleaned) == 11 and cleaned.startswith('0'):
+            cleaned = cc + cleaned[1:]
+        else:
+            cleaned = '+' + cleaned
     return cleaned
 
 
@@ -326,6 +336,7 @@ async def issue_otp(db, user_id: int, channel: str, target: str) -> dict:
             )
             raise HTTPException(502, 'Failed to send verification email via SMTP.')
     elif channel == 'sms' and os.getenv('TWILIO_ACCOUNT_SID') and os.getenv('TWILIO_AUTH_TOKEN') and (os.getenv('TWILIO_VERIFY_SERVICE_SID') or os.getenv('TWILIO_FROM_NUMBER')):
+        target = normalize_phone(target)
         sid = os.getenv('TWILIO_ACCOUNT_SID', '').strip().strip('"\'')
         tok = os.getenv('TWILIO_AUTH_TOKEN', '').strip().strip('"\'')
         vsid = os.getenv('TWILIO_VERIFY_SERVICE_SID', '').strip().strip('"\'')
@@ -433,7 +444,7 @@ def verify_otp(db, user_id: int, channel: str, code: str) -> bool:
             vr = httpx.post(
                 f'https://verify.twilio.com/v2/Services/{vsid}/VerificationCheck',
                 auth=(sid, tok),
-                data={'To': row['target'], 'Code': code_clean},
+                data={'To': normalize_phone(row['target']), 'Code': code_clean},
                 timeout=15,
             )
             vr.raise_for_status()

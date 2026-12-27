@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign In | PrometheusAI</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#050507;--bg-glow-1:rgba(226,161,77,.14);--bg-glow-2:rgba(100,132,145,.12);
+  --panel:rgba(14,15,19,.95);--panel-2:rgba(22,23,29,.92);
+  --ink:#f5f5f7;--muted:#9ca3af;--line:rgba(255,255,255,.09);--accent:#e2a14d;--accent-2:#c77d28;
+  --ok:#34d399;--warn:#fbbf24;--danger:#fb7185;--btn:#16171d;--btn-hover:#20222b;
+  --shadow:0 24px 64px rgba(0,0,0,.6);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+body.theme-solaris{
+  color-scheme:light;--bg:#f1f5fb;--bg-glow-1:rgba(37,99,235,.09);--bg-glow-2:rgba(14,165,233,.08);
+  --panel:rgba(255,255,255,.97);--panel-2:rgba(241,245,251,.94);
+  --ink:#0f172a;--muted:#475569;--line:#cbd5e1;--accent:#1d4ed8;--accent-2:#0284c7;
+  --ok:#059669;--warn:#d97706;--danger:#e11d48;--btn:#e2e8f0;--btn-hover:#cbd5e1;
+  --shadow:0 12px 30px rgba(15,23,42,.08);
+}
+body.theme-phosphor{
+  color-scheme:dark;--bg:#070b08;--bg-glow-1:rgba(74,222,128,.12);--bg-glow-2:rgba(245,158,11,.10);
+  --panel:rgba(11,18,13,.94);--panel-2:rgba(16,28,19,.88);
+  --ink:#dcfce7;--muted:#86efac;--line:#1f3b28;--accent:#4ade80;--accent-2:#f59e0b;
+  --ok:#4ade80;--warn:#fbbf24;--danger:#f87171;--btn:#132618;--btn-hover:#1c3823;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;min-height:100vh;font:14px/1.55 var(--sans);color:var(--ink);
+  background:radial-gradient(circle at 78% 12%,var(--bg-glow-2),transparent 42%),
+             radial-gradient(circle at 18% 82%,var(--bg-glow-1),transparent 45%),var(--bg);
+  display:grid;place-items:center;padding:24px;
+}
+.card{
+  width:min(430px,100%);
+  background:radial-gradient(circle at 50% 0%,rgba(226,161,77,.12),var(--panel) 55%);
+  border:1px solid var(--line);border-radius:22px;padding:28px;
+  box-shadow:var(--shadow);backdrop-filter:blur(16px);
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.brand svg{width:28px;height:28px;display:block;flex-shrink:0}
+.brand span{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+h1{margin:6px 0 4px;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:0 0 18px;font-size:13.5px;color:var(--muted)}
+button{
+  cursor:pointer;background:var(--btn);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;padding:10px 14px;font:inherit;transition:.16s ease;
+}
+button:hover:not(:disabled){background:var(--btn-hover);border-color:rgba(226,161,77,.45)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.primary,button.primary:hover:not(:disabled){
+  background:linear-gradient(110deg,var(--accent),var(--accent-2));
+  color:#09090b;font-weight:700;border-color:transparent;
+}
+button.primary:hover:not(:disabled){filter:brightness(1.07)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-family:var(--mono)}
+input,select{
+  width:100%;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font:inherit;outline:none;
+}
+input:focus,select:focus{border-color:var(--accent)}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-size:13px}
+.msg.ok{border-color:var(--ok);color:var(--ok)}
+.msg.err{border-color:var(--danger);color:var(--danger)}
+.otp-box{border:1px solid rgba(226,161,77,.3);border-radius:14px;padding:14px;background:var(--panel-2);margin-top:12px}
+.otp-row{display:flex;gap:8px;margin-top:8px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-family:var(--mono);border:1px solid var(--line)}
+.pill.ok{border-color:var(--ok);color:var(--ok)}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.alt-links{
+  display:flex;justify-content:center;gap:14px;flex-wrap:wrap;
+  margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;
+}
+.text-btn{
+  background:transparent;border:0;padding:0;color:var(--muted);font-size:12.5px;cursor:pointer;
+}
+.text-btn:hover{color:var(--accent);background:transparent;border:0}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.welcome-overlay{
+  position:fixed;inset:0;z-index:50;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 45%,rgba(226,161,77,.16),rgba(5,5,7,.94) 60%);
+  backdrop-filter:blur(14px);
+  animation:fadeInOverlay .35s ease both;
+}
+.welcome-modal{
+  text-align:center;padding:34px 36px;border-radius:24px;width:min(400px,90vw);
+  background:rgba(14,15,19,.96);border:1px solid rgba(226,161,77,.42);
+  box-shadow:0 28px 80px rgba(0,0,0,.7),0 0 60px rgba(226,161,77,.18);
+  animation:popInCard .45s cubic-bezier(.16,1,.3,1) both;
+}
+.welcome-ring{
+  width:74px;height:74px;margin:0 auto 14px;border-radius:999px;
+  display:grid;place-items:center;
+  background:radial-gradient(circle,rgba(226,161,77,.24),rgba(226,161,77,.04));
+  border:1.5px solid rgba(226,161,77,.55);
+  animation:pulseHalo 1.5s ease-out infinite;
+}
+.welcome-check{width:34px;height:34px}
+.welcome-check path{
+  stroke:#e2a14d;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none;
+  stroke-dasharray:48;stroke-dashoffset:48;
+  animation:drawCheck .55s .15s ease forwards;
+}
+.welcome-name{
+  margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;
+  background:linear-gradient(105deg,#f5f5f7 15%,#f3c98b 65%,#e2a14d 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:slideUpText .45s .18s ease both;
+}
+.welcome-note{
+  margin:8px 0 0;font-size:13.5px;color:var(--muted);
+  animation:slideUpText .45s .28s ease both;
+}
+@keyframes fadeInOverlay{from{opacity:0}to{opacity:1}}
+@keyframes popInCard{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes drawCheck{to{stroke-dashoffset:0}}
+@keyframes slideUpText{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseHalo{0%{box-shadow:0 0 0 0 rgba(226,161,77,.45)}70%{box-shadow:0 0 0 18px rgba(226,161,77,0)}100%{box-shadow:0 0 0 0 rgba(226,161,77,0)}}
+</style>
+</head>
+<body>
+<section class="card">
+  <div class="brand">
+    <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <circle cx="14" cy="14" r="10.5" stroke="#e2a14d" stroke-width="2.4" stroke-dasharray="48 18" stroke-linecap="round"/>
+      <circle cx="14" cy="14" r="6" stroke="#f3c98b" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/>
+    </svg>
+    <span>PrometheusAI</span>
+  </div>
+
+  <h1 id="cardHeading">Sign In</h1>
+  <p class="sub" id="cardSub">Enter your email or mobile number to receive a one-time passcode.</p>
+
+  <!-- Primary Clean Email or Mobile OTP Sign-In -->
+  <div id="paneQuick">
+    <form id="quickOtpForm">
+      <label for="quickEmail">Email or Mobile Number</label>
+      <input id="quickEmail" type="text" required placeholder="name@gmail.com or +919876543210">
+      <label for="quickName">Name (optional)</label>
+      <input id="quickName" placeholder="Your name">
+      <button type="submit" id="quickSendBtn" class="primary" style="width:100%;margin-top:16px">Send OTP</button>
+    </form>
+    <div id="quickOtpBox" class="otp-box" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Enter 6-Digit Code</strong>
+        <span class="pill warn" id="quickOtpTarget">OTP Sent</span>
+      </div>
+      <form id="quickVerifyForm">
+        <label for="quickOtpCode">Enter the 6-digit code sent to you</label>
+        <div class="otp-row">
+          <input id="quickOtpCode" maxlength="6" inputmode="numeric" required placeholder="123456">
+          <button type="submit" class="primary">Verify</button>
+        </div>
+      </form>
+      <small id="quickDevHint" style="display:block;margin-top:6px;color:var(--accent);font-family:var(--mono)"></small>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button type="button" id="quickResendBtn" style="flex:1">Resend OTP</button>
+        <button type="button" id="quickBackBtn" style="flex:1">Change</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password + OTP -->
+  <div id="paneLogin" hidden>
+    <form id="loginForm">
+      <label for="loginEmail">Email Address</label>
+      <input id="loginEmail" type="email" required placeholder="researcher@example.com">
+      <label for="loginPass">Password</label>
+      <input id="loginPass" type="password" required placeholder="Enter password">
+      <button type="submit" class="primary" style="width:100%;margin-top:16px">Send OTP</button>
+    </form>
+    <div id="loginOtpBox" class="otp-box" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Enter 6-Digit Code</strong>
+        <span class="pill warn" id="loginOtpTarget">OTP Sent</span>
+      </div>
+      <form id="loginOtpForm">
+        <label for="loginOtpCode">6-Digit OTP</label>
+        <div class="otp-row">
+          <input id="loginOtpCode" maxlength="6" required placeholder="123456">
+          <button type="submit" class="primary">Verify</button>
+        </div>
+      </form>
+      <small id="loginDevHint" style="display:block;margin-top:6px;color:var(--accent);font-family:var(--mono)"></small>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button type="button" id="loginResendBtn" style="flex:1">Resend OTP</button>
+        <button type="button" id="loginBackBtn" style="flex:1">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register -->
+  <div id="paneRegister" hidden>
+    <form id="regForm">
+      <label for="regName">Full Name</label>
+      <input id="regName" required minlength="2" placeholder="Dr. Ada Lovelace">
+      <label for="regEmail">Email Address</label>
+      <input id="regEmail" type="email" required placeholder="ada@research.org">
+      <label for="regPhone">Mobile Number</label>
+      <input id="regPhone" required placeholder="+919876543210">
+      <label for="regPass">Password (min 8 chars)</label>
+      <input id="regPass" type="password" required minlength="8" placeholder="Create password">
+      <button type="submit" class="primary" style="width:100%;margin-top:16px">Send OTP</button>
+    </form>
+  </div>
+
+  <!-- Verify -->
+  <div id="paneVerify" hidden>
+    <label for="verEmail">Account Email</label>
+    <input id="verEmail" type="email" placeholder="ada@research.org">
+
+    <div class="otp-box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Email OTP</strong>
+        <span class="pill warn" id="emailBadge">Pending</span>
+      </div>
+      <div class="otp-row">
+        <input id="emailCode" maxlength="6" placeholder="6-digit OTP">
+        <button type="button" id="verifyEmailBtn" class="primary">Verify</button>
+        <button type="button" id="resendEmailBtn">Send OTP</button>
+      </div>
+      <small id="emailDevHint" style="display:block;margin-top:6px;color:var(--accent);font-family:var(--mono)"></small>
+    </div>
+
+    <div class="otp-box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>SMS OTP</strong>
+        <span class="pill warn" id="smsBadge">Pending</span>
+      </div>
+      <div class="otp-row">
+        <input id="smsCode" maxlength="6" placeholder="6-digit OTP">
+        <button type="button" id="verifySmsBtn" class="primary">Verify</button>
+        <button type="button" id="resendSmsBtn">Send OTP</button>
+      </div>
+      <small id="smsDevHint" style="display:block;margin-top:6px;color:var(--accent);font-family:var(--mono)"></small>
+    </div>
+
+    <button type="button" id="goPortalBtn" class="primary" style="width:100%;margin-top:14px">Continue →</button>
+  </div>
+
+  <!-- Reset -->
+  <div id="paneReset" hidden>
+    <label for="rstEmail">Account Email</label>
+    <input id="rstEmail" type="email" placeholder="ada@research.org">
+    <div class="otp-row">
+      <button type="button" id="rstSendEmailBtn" style="flex:1">Send Email OTP</button>
+      <button type="button" id="rstSendSmsBtn" style="flex:1">Send SMS OTP</button>
+    </div>
+    <small id="rstDevHint" style="display:block;margin-top:6px;color:var(--accent);font-family:var(--mono)"></small>
+    <form id="resetForm">
+      <label for="rstChannel">Channel</label>
+      <select id="rstChannel">
+        <option value="email">Email OTP</option>
+        <option value="sms">SMS OTP</option>
+      </select>
+      <label for="rstCode">6-Digit OTP</label>
+      <input id="rstCode" maxlength="6" required placeholder="123456">
+      <label for="rstNewPass">New Password (min 8 chars)</label>
+      <input id="rstNewPass" type="password" required minlength="8" placeholder="New password">
+      <button type="submit" class="primary" style="width:100%;margin-top:14px">Reset Password</button>
+    </form>
+  </div>
+
+  <div id="feedback" class="msg" hidden></div>
+
+  <div class="alt-links" id="altLinks">
+    <button type="button" class="text-btn" id="linkQuickBtn" hidden>Email OTP</button>
+    <button type="button" class="text-btn" id="linkLoginBtn">Use Password</button>
+    <button type="button" class="text-btn" id="linkRegBtn">Create Account</button>
+    <button type="button" class="text-btn" id="linkResetBtn">Reset Password</button>
+  </div>
+</section>
+
+<div id="welcomeOverlay" class="welcome-overlay" hidden aria-live="polite">
+  <div class="welcome-modal">
+    <div class="welcome-ring">
+      <svg class="welcome-check" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M8 18.5L15 25.5L28 11.5" />
+      </svg>
+    </div>
+    <h2 class="welcome-name" id="welcomeOverlayName">Welcome!</h2>
+    <p class="welcome-note">Sign in verified ✓ Entering PrometheusAI…</p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+try {
+  const t = localStorage.getItem('nexusV12Theme');
+  if (t === 'solaris') document.body.classList.add('theme-solaris');
+  if (t === 'phosphor') document.body.classList.add('theme-phosphor');
+} catch (e) {}
+
+async function req(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(typeof d.detail === 'string' ? d.detail : 'Request failed');
+  return d;
+}
+
+function showMsg(text, ok = true) {
+  const el = $('feedback');
+  el.hidden = false;
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+  el.textContent = text;
+}
+
+function switchTab(which) {
+  $('paneQuick').hidden = which !== 'quick';
+  $('paneLogin').hidden = which !== 'login';
+  $('paneRegister').hidden = which !== 'reg';
+  $('paneVerify').hidden = which !== 'verify';
+  $('paneReset').hidden = which !== 'reset';
+  $('linkQuickBtn').hidden = which === 'quick';
+  $('linkLoginBtn').hidden = which === 'login';
+  $('linkRegBtn').hidden = which === 'reg';
+  $('linkResetBtn').hidden = which === 'reset';
+  $('feedback').hidden = true;
+
+  const headings = {
+    quick: ['Sign In', 'Enter your email or mobile number to receive a one-time passcode.'],
+    login: ['Sign In with Password', 'Enter your email and password, then verify OTP.'],
+    reg: ['Create Account', 'Register your account and verify with OTP.'],
+    verify: ['Verify OTP', 'Enter your 6-digit verification code.'],
+    reset: ['Reset Password', 'Verify your OTP to set a new password.'],
+  };
+  const [h, s] = headings[which] || headings.quick;
+  $('cardHeading').textContent = h;
+  $('cardSub').textContent = s;
+}
+
+$('linkQuickBtn').onclick = () => switchTab('quick');
+$('linkLoginBtn').onclick = () => switchTab('login');
+$('linkRegBtn').onclick = () => switchTab('reg');
+$('linkResetBtn').onclick = () => switchTab('reset');
+
+fetch('/api/status').then(r => r.ok ? r.json() : null).then(d => {
+  if (d && d.user) {
+    const a = document.createElement('a');
+    a.href = '/';
+    a.textContent = `Continue as ${d.user.name} →`;
+    $('altLinks').prepend(a);
+  }
+}).catch(() => {});
+
+function syncVerifyBadges(user) {
+  if (!user) return;
+  $('emailBadge').textContent = user.email_verified ? 'Verified' : 'Pending';
+  $('emailBadge').className = 'pill ' + (user.email_verified ? 'ok' : 'warn');
+  $('smsBadge').textContent = user.phone_verified ? 'Verified' : 'Pending';
+  $('smsBadge').className = 'pill ' + (user.phone_verified ? 'ok' : 'warn');
+}
+
+// Quick Email OTP Flow
+let quickChallenge = null;
+
+$('quickOtpForm').onsubmit = async e => {
+  e.preventDefault();
+  $('quickSendBtn').disabled = true;
+  $('quickSendBtn').textContent = 'Sending…';
+  try {
+    const res = await req('/api/auth/quick-otp', {
+      identifier: $('quickEmail').value,
+      name: $('quickName').value
+    });
+    quickChallenge = res.challenge;
+    $('quickOtpForm').hidden = true;
+    $('quickOtpBox').hidden = false;
+    $('quickOtpTarget').textContent = res.target || res.email;
+    $('quickOtpCode').value = '';
+    const otpMeta = res.otp || res.email_otp || {};
+    $('quickDevHint').textContent = otpMeta.dev_otp
+      ? `Sandbox OTP: ${otpMeta.dev_otp}`
+      : (res.channel === 'sms' ? 'Check your mobile SMS for the 6-digit OTP.' : 'Check your email inbox for the 6-digit OTP.');
+    $('quickOtpCode').focus();
+    showMsg(`OTP sent to ${res.target || res.email}.`, true);
+  } catch (err) {
+    showMsg(err.message, false);
+  } finally {
+    $('quickSendBtn').disabled = false;
+    $('quickSendBtn').textContent = 'Send OTP';
+  }
+};
+
+function celebrateWelcome(userName) {
+  const cleanName = (userName || 'Researcher').trim();
+  try { sessionStorage.setItem('prometheusJustSignedIn', cleanName); } catch (e) {}
+  $('welcomeOverlayName').textContent = `Welcome, ${cleanName}!`;
+  $('welcomeOverlay').hidden = false;
+  setTimeout(() => { location.href = '/'; }, 1250);
+}
+
+$('quickVerifyForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await req('/api/auth/login-verify', {
+      challenge: quickChallenge,
+      code: $('quickOtpCode').value
+    });
+    celebrateWelcome(res.user.name);
+  } catch (err) {
+    showMsg(err.message, false);
+  }
+};
+
+$('quickResendBtn').onclick = async () => {
+  if (!quickChallenge) return;
+  try {
+    const res = await req('/api/auth/login-resend', { challenge: quickChallenge });
+    $('quickDevHint').textContent = res.email_otp?.dev_otp
+      ? `Sandbox OTP: ${res.email_otp.dev_otp}`
+      : 'New OTP sent to your email.';
+    showMsg('New OTP sent.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('quickBackBtn').onclick = () => {
+  quickChallenge = null;
+  $('quickOtpBox').hidden = true;
+  $('quickOtpForm').hidden = false;
+  $('feedback').hidden = true;
+};
+
+// Password + 2-Step Email OTP Flow
+let loginChallenge = null;
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await req('/api/auth/login', {
+      email: $('loginEmail').value,
+      password: $('loginPass').value
+    });
+    if (res.requires_otp) {
+      loginChallenge = res.challenge;
+      $('loginForm').hidden = true;
+      $('loginOtpBox').hidden = false;
+      $('loginOtpTarget').textContent = res.email;
+      $('loginOtpCode').value = '';
+      $('loginDevHint').textContent = res.email_otp?.dev_otp ? `Sandbox OTP: ${res.email_otp.dev_otp}` : 'Check your email inbox for the 6-digit OTP.';
+      $('loginOtpCode').focus();
+      showMsg(`OTP sent to ${res.email}.`, true);
+      return;
+    }
+    location.href = '/';
+  } catch (err) {
+    showMsg(err.message, false);
+  }
+};
+
+$('loginOtpForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await req('/api/auth/login-verify', {
+      challenge: loginChallenge,
+      code: $('loginOtpCode').value
+    });
+    celebrateWelcome(res.user.name);
+  } catch (err) {
+    showMsg(err.message, false);
+  }
+};
+
+$('loginResendBtn').onclick = async () => {
+  if (!loginChallenge) return;
+  try {
+    const res = await req('/api/auth/login-resend', { challenge: loginChallenge });
+    $('loginDevHint').textContent = res.email_otp?.dev_otp ? `Sandbox OTP: ${res.email_otp.dev_otp}` : 'New OTP sent.';
+    showMsg('New OTP sent.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('loginBackBtn').onclick = () => {
+  loginChallenge = null;
+  $('loginOtpBox').hidden = true;
+  $('loginForm').hidden = false;
+  $('feedback').hidden = true;
+};
+
+$('regForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await req('/api/auth/register', {
+      name: $('regName').value,
+      email: $('regEmail').value,
+      phone: $('regPhone').value,
+      password: $('regPass').value
+    });
+    $('verEmail').value = res.user.email;
+    syncVerifyBadges(res.user);
+    if (res.email_otp?.dev_otp) $('emailDevHint').textContent = `Sandbox OTP: ${res.email_otp.dev_otp}`;
+    if (res.sms_otp?.dev_otp) $('smsDevHint').textContent = `Sandbox OTP: ${res.sms_otp.dev_otp}`;
+    switchTab('verify');
+    showMsg('Account created. Enter your OTP below.', true);
+  } catch (err) {
+    showMsg(err.message, false);
+  }
+};
+
+$('resendEmailBtn').onclick = async () => {
+  try {
+    const res = await req('/api/auth/send-email-otp', { email: $('verEmail').value });
+    $('emailDevHint').textContent = res.dev_otp ? `Sandbox OTP: ${res.dev_otp}` : 'Email OTP sent.';
+    showMsg('Email OTP sent.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('resendSmsBtn').onclick = async () => {
+  try {
+    const res = await req('/api/auth/send-sms-otp', { email: $('verEmail').value });
+    $('smsDevHint').textContent = res.dev_otp ? `Sandbox OTP: ${res.dev_otp}` : 'SMS OTP sent.';
+    showMsg('SMS OTP sent.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('verifyEmailBtn').onclick = async () => {
+  try {
+    const res = await req('/api/auth/verify-email', { email: $('verEmail').value, code: $('emailCode').value });
+    syncVerifyBadges(res.user);
+    showMsg('Email verified.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('verifySmsBtn').onclick = async () => {
+  try {
+    const res = await req('/api/auth/verify-sms', { email: $('verEmail').value, code: $('smsCode').value });
+    syncVerifyBadges(res.user);
+    showMsg('Phone verified.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('goPortalBtn').onclick = () => { location.href = '/'; };
+
+$('rstSendEmailBtn').onclick = async () => {
+  try {
+    $('rstChannel').value = 'email';
+    const res = await req('/api/auth/send-email-otp', { email: $('rstEmail').value });
+    $('rstDevHint').textContent = res.dev_otp ? `Sandbox OTP: ${res.dev_otp}` : 'Email OTP sent.';
+    showMsg('Email OTP sent.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('rstSendSmsBtn').onclick = async () => {
+  try {
+    $('rstChannel').value = 'sms';
+    const res = await req('/api/auth/send-sms-otp', { email: $('rstEmail').value });
+    $('rstDevHint').textContent = res.dev_otp ? `Sandbox OTP: ${res.dev_otp}` : 'SMS OTP sent.';
+    showMsg('SMS OTP sent.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+
+$('resetForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await req('/api/auth/reset-password', {
+      email: $('rstEmail').value,
+      channel: $('rstChannel').value,
+      code: $('rstCode').value,
+      new_password: $('rstNewPass').value
+    });
+    $('loginEmail').value = $('rstEmail').value;
+    switchTab('login');
+    showMsg('Password reset successful.', true);
+  } catch (err) { showMsg(err.message, false); }
+};
+</script>
+</body>
+</html>

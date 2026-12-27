@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Console | Prometheus Nexus V12</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#060a14;--bg-glow-1:rgba(56,189,248,.13);--bg-glow-2:rgba(139,92,246,.14);
+  --panel:rgba(13,21,38,.88);--panel-2:rgba(19,30,54,.80);
+  --ink:#e6eefc;--muted:#8fa3c4;--line:#223250;--accent:#5ce1e6;--accent-2:#8b5cf6;
+  --ok:#34d399;--warn:#fbbf24;--danger:#fb7185;--btn:#182642;--btn-hover:#22355c;
+  --shadow:0 16px 40px rgba(0,0,0,.35);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+body.theme-solaris{
+  color-scheme:light;--bg:#f1f5fb;--bg-glow-1:rgba(37,99,235,.09);--bg-glow-2:rgba(14,165,233,.08);
+  --panel:rgba(255,255,255,.95);--panel-2:rgba(241,245,251,.92);
+  --ink:#0f172a;--muted:#475569;--line:#cbd5e1;--accent:#1d4ed8;--accent-2:#0284c7;
+  --ok:#059669;--warn:#d97706;--danger:#e11d48;--btn:#e2e8f0;--btn-hover:#cbd5e1;
+  --shadow:0 10px 30px rgba(15,23,42,.08);
+}
+body.theme-phosphor{
+  color-scheme:dark;--bg:#070b08;--bg-glow-1:rgba(74,222,128,.12);--bg-glow-2:rgba(245,158,11,.10);
+  --panel:rgba(11,18,13,.92);--panel-2:rgba(16,28,19,.86);
+  --ink:#dcfce7;--muted:#86efac;--line:#1f3b28;--accent:#4ade80;--accent-2:#f59e0b;
+  --ok:#4ade80;--warn:#fbbf24;--danger:#f87171;--btn:#132618;--btn-hover:#1c3823;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;min-height:100vh;font:14px/1.55 var(--sans);color:var(--ink);
+  background:radial-gradient(circle at 82% 8%,var(--bg-glow-2),transparent 42%),
+             radial-gradient(circle at 12% 78%,var(--bg-glow-1),transparent 45%),var(--bg);
+}
+.wrap{max-width:1380px;margin:0 auto;padding:22px 24px 42px}
+header{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:38px;height:38px;border-radius:10px;border:1px solid var(--line)}
+.brand h2{margin:0;font-size:17px;color:var(--accent)}
+.brand small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,a.btn{
+  cursor:pointer;background:var(--btn);color:var(--ink);border:1px solid transparent;
+  border-radius:10px;padding:7px 12px;font:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+}
+button:hover,a.btn:hover{background:var(--btn-hover);border-color:var(--line)}
+button.primary{background:linear-gradient(110deg,var(--accent),var(--accent-2));color:#040814;font-weight:700}
+button.primary:hover:not(:disabled){background:linear-gradient(110deg,var(--accent),var(--accent-2));filter:brightness(1.08);border-color:transparent}
+button.danger{border-color:var(--danger);color:var(--danger)}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.metric small{display:block;font-size:10.5px;color:var(--muted);font-family:var(--mono);text-transform:uppercase}
+.metric b{display:block;font-size:22px;color:var(--accent);font-family:var(--mono);margin-top:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-head h3{margin:0;font-size:16px}
+input{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:inherit;outline:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:middle}
+th{color:var(--muted);font-family:var(--mono);font-size:11px;text-transform:uppercase}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-family:var(--mono);border:1px solid var(--line)}
+.pill.ok{border-color:var(--ok);color:var(--ok)}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.err{border-color:var(--danger);color:var(--danger)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.log-box{max-height:340px;overflow:auto}
+.log-item{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);margin-bottom:7px}
+.log-item strong{display:block;font-size:12.5px}
+.log-item small{color:var(--muted);font-family:var(--mono);font-size:11px}
+@media(max-width:1000px){.metrics{grid-template-columns:repeat(3,1fr)}.grid-2{grid-template-columns:1fr}}
+@media(max-width:640px){.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="/assets/logo.png" alt="Logo" onerror="this.style.display='none'">
+      <div>
+                <h2>ADMIN PAGE</h2>
+        <small>USERS · OTP DELIVERY · AUDIT TRAIL</small>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="btn" href="/">Observatory Workbench</a>
+      <a class="btn" href="/user.html">User Portal</a>
+      <button id="themeBtn">Theme</button>
+      <button id="logoutBtn">Sign Out</button>
+    </nav>
+  </header>
+
+  <section id="gateMsg" class="card" hidden>
+    <h3 id="gateTitle">Authentication Required</h3>
+    <p id="gateDesc">Please sign in to access the Admin Page.</p>
+    <div style="display:flex;gap:8px">
+      <a class="btn" href="/login.html">Sign In</a>
+      <a class="btn" href="/">Observatory Workbench</a>
+    </div>
+  </section>
+
+  <div id="content" hidden>
+    <div class="metrics">
+      <div class="metric"><small>Total Users</small><b id="mUsers">—</b></div>
+      <div class="metric"><small>Email Verified</small><b id="mEmailV">—</b></div>
+      <div class="metric"><small>SMS Verified</small><b id="mSmsV">—</b></div>
+      <div class="metric"><small>Active Sessions</small><b id="mSessions">—</b></div>
+      <div class="metric"><small>Saved Runs</small><b id="mRuns">—</b></div>
+      <div class="metric"><small>PDF Docs / Chunks</small><b id="mDocs">—</b></div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Registered Users &amp; Verification Status</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="userSearch" placeholder="Filter by name, email, or phone...">
+          <button id="refreshBtn" class="primary">Refresh</button>
+        </div>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>User</th><th>Phone</th><th>Verification</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+      <p id="adminMsg" style="color:var(--accent);font-size:13px;margin:10px 0 0"></p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head"><h3>Email &amp; SMS Delivery Outbox</h3></div>
+        <div id="deliveryLogs" class="log-box"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Security Audit Log</h3></div>
+        <div id="auditLogs" class="log-box"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+try {
+  const t = localStorage.getItem('nexusV12Theme');
+  if (t === 'solaris') document.body.classList.add('theme-solaris');
+  if (t === 'phosphor') document.body.classList.add('theme-phosphor');
+} catch (e) {}
+
+$('themeBtn').onclick = () => {
+  const order = ['', 'theme-solaris', 'theme-phosphor'];
+  const cur = order.findIndex(c => c && document.body.classList.contains(c));
+  const next = (cur + 1) % order.length;
+  document.body.classList.remove('theme-solaris', 'theme-phosphor');
+  if (order[next]) document.body.classList.add(order[next]);
+  try { localStorage.setItem('nexusV12Theme', ['observatory', 'solaris', 'phosphor'][next]); } catch (e) {}
+};
+
+let allUsers = [];
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = Error(typeof d.detail === 'string' ? d.detail : 'Request failed');
+    err.status = r.status;
+    throw err;
+  }
+  return d;
+}
+
+function renderUsers() {
+  const q = $('userSearch').value.trim().toLowerCase();
+  const body = $('usersBody');
+  body.replaceChildren();
+  allUsers.filter(u => !q || (u.name + ' ' + u.email + ' ' + u.phone + ' ' + u.role).toLowerCase().includes(q)).forEach(u => {
+    const tr = document.createElement('tr');
+    const td = txt => { const c = document.createElement('td'); if (txt !== undefined) c.textContent = txt; tr.append(c); return c; };
+    td('#' + u.id);
+    const info = td();
+    const nm = document.createElement('strong'); nm.textContent = u.name;
+    const em = document.createElement('div'); em.textContent = u.email; em.style.fontSize = '12px'; em.style.color = 'var(--muted)';
+    info.append(nm, em);
+    td(u.phone);
+
+    const verTd = td();
+    const ep = document.createElement('span'); ep.className = 'pill ' + (u.email_verified ? 'ok' : 'warn'); ep.textContent = u.email_verified ? 'Email OK' : 'Email Pending';
+    const sp = document.createElement('span'); sp.className = 'pill ' + (u.phone_verified ? 'ok' : 'warn'); sp.textContent = u.phone_verified ? 'SMS OK' : 'SMS Pending'; sp.style.marginLeft = '4px';
+    verTd.append(ep, sp);
+
+    const stTd = td();
+    const stPill = document.createElement('span'); stPill.className = 'pill ' + (u.is_active ? 'ok' : 'err'); stPill.textContent = u.is_active ? 'Active' : 'Suspended';
+    stTd.append(stPill);
+
+    const actTd = td();
+    actTd.style.display = 'flex'; actTd.style.gap = '5px'; actTd.style.flexWrap = 'wrap';
+    const mkBtn = (label, fn, cls = '') => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      if (cls) b.className = cls;
+      b.style.padding = '4px 8px'; b.style.fontSize = '11.5px';
+      b.onclick = fn;
+      actTd.append(b);
+    };
+    if (!u.email_verified || !u.phone_verified) {
+      mkBtn('Verify Both', () => updateUser(u.id, { email_verified: 1, phone_verified: 1 }));
+    }
+    mkBtn(u.is_active ? 'Suspend' : 'Activate', () => updateUser(u.id, { is_active: u.is_active ? 0 : 1 }));
+    mkBtn('Delete', () => deleteUser(u.id, u.email), 'danger');
+
+    body.append(tr);
+  });
+}
+
+async function updateUser(id, payload) {
+  try {
+    await api(`/api/admin/users/${id}/update`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    $('adminMsg').textContent = `Updated user #${id}.`;
+    load();
+  } catch (e) { $('adminMsg').textContent = e.message; }
+}
+
+async function deleteUser(id, email) {
+  try {
+    await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+    $('adminMsg').textContent = `Deleted ${email}.`;
+    load();
+  } catch (e) { $('adminMsg').textContent = e.message; }
+}
+
+async function load() {
+  try {
+    const [ov, us] = await Promise.all([api('/api/admin/overview'), api('/api/admin/users')]);
+    $('gateMsg').hidden = true;
+    $('content').hidden = false;
+
+    const m = ov.metrics;
+    $('mUsers').textContent = m.total_users;
+    $('mEmailV').textContent = m.email_verified;
+    $('mSmsV').textContent = m.phone_verified;
+    $('mSessions').textContent = m.active_sessions;
+    $('mRuns').textContent = m.runs;
+    $('mDocs').textContent = `${m.documents} / ${m.chunks}`;
+
+    allUsers = us.users;
+    renderUsers();
+
+    const dl = $('deliveryLogs'); dl.replaceChildren();
+    ov.delivery_logs.forEach(item => {
+      const box = document.createElement('div'); box.className = 'log-item';
+      const st = document.createElement('strong'); st.textContent = `[${item.channel.toUpperCase()}] ${item.recipient} · ${item.status}`;
+      const sm = document.createElement('small'); sm.textContent = `${item.preview} (${(item.created || '').slice(0, 19).replace('T', ' ')})`;
+      box.append(st, sm); dl.append(box);
+    });
+
+    const al = $('auditLogs'); al.replaceChildren();
+    ov.audit_logs.forEach(item => {
+      const box = document.createElement('div'); box.className = 'log-item';
+      const st = document.createElement('strong'); st.textContent = `${item.action} · ${item.actor_email || 'system'}`;
+      const sm = document.createElement('small'); sm.textContent = `${item.detail || ''} (${(item.created || '').slice(0, 19).replace('T', ' ')})`;
+      box.append(st, sm); al.append(box);
+    });
+  } catch (e) {
+    $('content').hidden = true;
+    $('gateMsg').hidden = false;
+    $('gateTitle').textContent = 'Authentication Required';
+    $('gateDesc').textContent = e.message;
+  }
+}
+
+$('userSearch').oninput = renderUsers;
+$('refreshBtn').onclick = load;
+$('logoutBtn').onclick = async () => {
+  await api('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) }).catch(() => {});
+  location.href = '/login.html';
+};
+
+load();
+</script>
+</body>
+</html>
